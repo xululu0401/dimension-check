@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>公式糊弄谁 - 物理量纲一致性检查工具</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: #333;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 32px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 32px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      opacity: 0.9;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      padding: 32px;
+    }
+
+    @media (max-width: 768px) {
+      .main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .section {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #667eea;
+    }
+
+    .variable-list {
+      margin-bottom: 20px;
+    }
+
+    .variable-item {
+      background: white;
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: 2fr 1fr 2fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .variable-item input,
+    .variable-item select {
+      padding: 8px 12px;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .variable-item input:focus,
+    .variable-item select:focus {
+      border-color: #667eea;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #5568d3;
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: #5a6268;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .btn-danger:hover {
+      background: #c82333;
+    }
+
+    .btn-small {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .formula-section {
+      margin-bottom: 20px;
+    }
+
+    .formula-section label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: #495057;
+    }
+
+    .formula-section input,
+    .formula-section select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .formula-section input:focus,
+    .formula-section select:focus {
+      border-color: #667eea;
+    }
+
+    .result-box {
+      background: white;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .result-status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 16px;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+
+    .result-status.success {
+      background: #d4edda;
+      color: #155724;
+      border: 2px solid #c3e6cb;
+    }
+
+    .result-status.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 2px solid #f5c6cb;
+    }
+
+    .result-status.warning {
+      background: #fff3cd;
+      color: #856404;
+      border: 2px solid #ffeaa7;
+    }
+
+    .status-icon {
+      font-size: 24px;
+    }
+
+    .dimension-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+
+    .dimension-table th,
+    .dimension-table td {
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e9ecef;
+      font-size: 13px;
+    }
+
+    .dimension-table th {
+      background: #f8f9fa;
+      font-weight: 600;
+      color: #495057;
+    }
+
+    .warning-list {
+      margin-top: 12px;
+    }
+
+    .warning-item {
+      background: #fff3cd;
+      border-left: 4px solid #ffc107;
+      padding: 12px;
+      margin-bottom: 8px;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .warning-item strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #856404;
+    }
+
+    .preset-scenarios {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .preset-scenarios {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .footer {
+      background: #f8f9fa;
+      padding: 24px;
+      text-align: center;
+      font-size: 14px;
+      color: #6c757d;
+      border-top: 1px solid #e9ecef;
+    }
+
+    .export-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .export-buttons {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .info-text {
+      font-size: 12px;
+      color: #6c757d;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .result-value {
+      background: #e7f3ff;
+      border-left: 4px solid #667eea;
+      padding: 12px;
+      border-radius: 4px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    .result-value strong {
+      color: #667eea;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>公式糊弄谁</h1>
+      <p class="subtitle">物理量纲一致性检查工具 · 看看公式的单位对不对得上号</p>
+    </div>
+
+    <div class="main">
+      <!-- 左侧：输入区 -->
+      <div class="section">
+        <div class="section-title">📝 检查清单</div>
+
+        <!-- 预设场景 -->
+        <div class="formula-section">
+          <label>快速开始（预设场景）</label>
+          <div class="preset-scenarios">
+            <button class="btn btn-secondary btn-small" onclick="loadPresetScenario(0)">场景1：速度</button>
+            <button class="btn btn-secondary btn-small" onclick="loadPresetScenario(1)">场景2：混用</button>
+            <button class="btn btn-secondary btn-small" onclick="loadPresetScenario(2)">场景3：力</button>
+            <button class="btn btn-secondary btn-small" onclick="loadPresetScenario(3)">场景4：错误</button>
+            <button class="btn btn-secondary btn-small" onclick="loadPresetScenario(4)">场景5：功率</button>
+          </div>
+        </div>
+
+        <!-- 变量列表 -->
+        <div class="variable-list">
+          <label style="display:block;margin-bottom:8px;font-weight:500;">变量列表</label>
+          <div id="variables-container"></div>
+          <button class="btn btn-secondary btn-small" onclick="addVariable()">+ 添加变量</button>
+        </div>
+
+        <!-- 公式输入 -->
+        <div class="formula-section">
+          <label>公式（使用变量名，支持 * / 运算）</label>
+          <input type="text" id="formula-input" placeholder="例如：距离 / 时间" oninput="checkFormula()">
+          <p class="info-text">支持运算符：乘法 * 、除法 /</p>
+        </div>
+
+        <!-- 预期单位 -->
+        <div class="formula-section">
+          <label>预期结果单位</label>
+          <select id="expected-unit" onchange="checkFormula()">
+            <option value="">（不检查）</option>
+            <option value="m/s">m/s（速度）</option>
+            <option value="m/s²">m/s²（加速度）</option>
+            <option value="N">N（力）</option>
+            <option value="J">J（能量）</option>
+            <option value="W">W（功率）</option>
+            <option value="Pa">Pa（压强）</option>
+            <option value="Hz">Hz（频率）</option>
+            <option value="m">m（长度）</option>
+            <option value="s">s（时间）</option>
+            <option value="kg">kg（质量）</option>
+          </select>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="actions">
+          <button class="btn btn-primary" onclick="checkFormula()">🔍 立即检查</button>
+          <button class="btn btn-secondary" onclick="clearAll()">清空</button>
+          <button class="btn btn-secondary" onclick="saveToLocalStorage()">💾 保存</button>
+          <button class="btn btn-secondary" onclick="loadFromLocalStorage()">📂 恢复</button>
+        </div>
+
+        <!-- 导出按钮 -->
+        <div class="export-buttons">
+          <button class="btn btn-secondary btn-small" onclick="exportCSV()">CSV</button>
+          <button class="btn btn-secondary btn-small" onclick="exportMarkdown()">MD</button>
+          <button class="btn btn-secondary btn-small" onclick="exportJSON()">JSON</button>
+          <button class="btn btn-secondary btn-small" onclick="exportPNG()">PNG</button>
+        </div>
+      </div>
+
+      <!-- 右侧：结果区 -->
+      <div class="section">
+        <div class="section-title">✅ 检查结果</div>
+        <div id="result-container">
+          <p class="info-text" style="text-align:center;padding:40px 20px;">
+            填写变量和公式后，点击"立即检查"查看结果
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p><strong>公式糊弄谁</strong> - 物理量纲一致性检查工具</p>
+      <p class="info-text">只检查量纲（数学上必须成立），不判断公式在物理上是否有意义。虚构示例，不保证物理正确性。</p>
+      <p class="info-text">Version 1.0.0 | 效率工具</p>
+    </div>
+  </div>
+
+  <script src="core.js"></script>
+  <script>
+    // 全局变量
+    let variables = [];
+    let variableCounter = 0;
+
+    // 初始化
+    function init() {
+      loadFromLocalStorage() || loadPresetScenario(0);
+    }
+
+    // 添加变量
+    function addVariable(name = '', value = '', unit = 'm') {
+      const id = variableCounter++;
+      variables.push({ id, name, value, unit });
+      renderVariables();
+    }
+
+    // 删除变量
+    function removeVariable(id) {
+      variables = variables.filter(v => v.id !== id);
+      renderVariables();
+      checkFormula();
+    }
+
+    // 渲染变量列表
+    function renderVariables() {
+      const container = document.getElementById('variables-container');
+      if (variables.length === 0) {
+        container.innerHTML = '<p class="info-text">暂无变量，点击"添加变量"开始</p>';
+        return;
+      }
+
+      container.innerHTML = variables.map(v => `
+        <div class="variable-item">
+          <input type="text" placeholder="变量名" value="${v.name}" oninput="updateVariable(${v.id}, 'name', this.value)">
+          <input type="number" placeholder="数值" value="${v.value}" oninput="updateVariable(${v.id}, 'value', this.value)">
+          <select onchange="updateVariable(${v.id}, 'unit', this.value)">
+            ${getUnitOptions(v.unit)}
+          </select>
+          <button class="btn btn-danger" onclick="removeVariable(${v.id})">删除</button>
+        </div>
+      `).join('');
+    }
+
+    // 获取单位选项
+    function getUnitOptions(currentUnit) {
+      const units = Object.keys(AppCore.UNIT_DATABASE);
+      return units.map(u => {
+        const data = AppCore.UNIT_DATABASE[u];
+        return `<option value="${u}" ${u === currentUnit ? 'selected' : ''}>${u} (${data.name})</option>`;
+      }).join('');
+    }
+
+    // 更新变量
+    function updateVariable(id, field, value) {
+      const variable = variables.find(v => v.id === id);
+      if (variable) {
+        variable[field] = value;
+        checkFormula();
+      }
+    }
+
+    // 加载预设场景
+    function loadPresetScenario(index) {
+      const scenario = AppCore.PRESET_SCENARIOS[index];
+      if (!scenario) return;
+
+      variables = [];
+      variableCounter = 0;
+      scenario.variables.forEach(v => {
+        addVariable(v.name, v.value, v.unit);
+      });
+
+      document.getElementById('formula-input').value = scenario.formula;
+      document.getElementById('expected-unit').value = scenario.expectedUnit;
+
+      checkFormula();
+    }
+
+    // 检查公式
+    function checkFormula() {
+      const formula = document.getElementById('formula-input').value.trim();
+      const expectedUnit = document.getElementById('expected-unit').value;
+
+      if (variables.length === 0 || !formula) {
+        document.getElementById('result-container').innerHTML = '<p class="info-text" style="text-align:center;padding:40px 20px;">填写变量和公式后查看结果</p>';
+        return;
+      }
+
+      const varsData = variables.map(v => ({
+        name: v.name,
+        value: parseFloat(v.value) || 0,
+        unit: v.unit
+      }));
+
+      const result = AppCore.checkDimensionConsistency(varsData, formula, expectedUnit);
+
+      renderResult(result, formula, expectedUnit);
+    }
+
+    // 渲染结果
+    function renderResult(result, formula, expectedUnit) {
+      const container = document.getElementById('result-container');
+      let html = '';
+
+      // 检查状态
+      if (!result.success) {
+        html += `
+          <div class="result-status error">
+            <span class="status-icon">❌</span>
+            <div>
+              <strong>检查失败</strong>
+              <p>${result.errors.join('; ')}</p>
+            </div>
+          </div>
+        `;
+      } else if (expectedUnit && result.dimensionMatch) {
+        html += `
+          <div class="result-status success">
+            <span class="status-icon">✅</span>
+            <div>
+              <strong>量纲一致</strong>
+              <p>公式的量纲与预期单位匹配</p>
+            </div>
+          </div>
+        `;
+      } else if (expectedUnit && !result.dimensionMatch) {
+        html += `
+          <div class="result-status error">
+            <span class="status-icon">❌</span>
+            <div>
+              <strong>量纲不一致</strong>
+              <p>公式结果的量纲与预期单位不匹配</p>
+            </div>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="result-status warning">
+            <span class="status-icon">ℹ️</span>
+            <div>
+              <strong>检查完成</strong>
+              <p>未指定预期单位，仅显示量纲分析</p>
+            </div>
+          </div>
+        `;
+      }
+
+      // 变量量纲表
+      if (result.variableDimensions && result.variableDimensions.length > 0) {
+        html += `
+          <div class="result-box">
+            <strong>变量量纲</strong>
+            <table class="dimension-table">
+              <thead>
+                <tr>
+                  <th>变量名</th>
+                  <th>单位</th>
+                  <th>量纲</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${result.variableDimensions.map(v => `
+                  <tr>
+                    <td>${v.name}</td>
+                    <td>${v.unit}</td>
+                    <td><code>${v.dimensionStr}</code></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // 公式结果量纲
+      if (result.resultDimension) {
+        html += `
+          <div class="result-box">
+            <strong>公式结果量纲</strong>
+            <div class="result-value">
+              <strong>${formula}</strong> 的量纲为：<code>${result.resultDimension.toString()}</code>
+            </div>
+          </div>
+        `;
+      }
+
+      // 预期量纲
+      if (expectedUnit && result.expectedDimension) {
+        html += `
+          <div class="result-box">
+            <strong>预期单位量纲</strong>
+            <div class="result-value">
+              预期单位 <strong>${expectedUnit}</strong> 的量纲为：<code>${result.expectedDimension.toString()}</code>
+            </div>
+          </div>
+        `;
+      }
+
+      // 单位混用警告
+      if (result.unitWarnings && result.unitWarnings.length > 0) {
+        html += `
+          <div class="result-box">
+            <strong>⚠️ 单位混用警告</strong>
+            <div class="warning-list">
+              ${result.unitWarnings.map(w => `
+                <div class="warning-item">
+                  <strong>${w.message}</strong>
+                  ${w.suggestion}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // 计算结果
+      try {
+        const varsData = variables.map(v => ({
+          name: v.name,
+          value: parseFloat(v.value) || 0,
+          unit: v.unit
+        }));
+        const calcResult = AppCore.calculateResult(varsData, formula);
+        if (!isNaN(calcResult)) {
+          html += `
+            <div class="result-box">
+              <strong>计算结果</strong>
+              <div class="result-value">
+                ${calcResult.toFixed(4)}（SI基本单位）
+              </div>
+              <p class="info-text">注：已自动转换为SI基本单位进行计算</p>
+            </div>
+          `;
+        }
+      } catch (e) {
+        // 计算失败不显示
+      }
+
+      container.innerHTML = html;
+    }
+
+    // 清空
+    function clearAll() {
+      variables = [];
+      variableCounter = 0;
+      document.getElementById('formula-input').value = '';
+      document.getElementById('expected-unit').value = '';
+      renderVariables();
+      document.getElementById('result-container').innerHTML = '<p class="info-text" style="text-align:center;padding:40px 20px;">已清空</p>';
+    }
+
+    // 保存到localStorage
+    function saveToLocalStorage() {
+      const data = {
+        variables: variables.map(v => ({ name: v.name, value: v.value, unit: v.unit })),
+        formula: document.getElementById('formula-input').value,
+        expectedUnit: document.getElementById('expected-unit').value
+      };
+      localStorage.setItem('dimension-check-data', JSON.stringify(data));
+      alert('已保存到本地');
+    }
+
+    // 从localStorage恢复
+    function loadFromLocalStorage() {
+      const saved = localStorage.getItem('dimension-check-data');
+      if (!saved) return false;
+
+      try {
+        const data = JSON.parse(saved);
+        variables = [];
+        variableCounter = 0;
+        data.variables.forEach(v => addVariable(v.name, v.value, v.unit));
+        document.getElementById('formula-input').value = data.formula || '';
+        document.getElementById('expected-unit').value = data.expectedUnit || '';
+        checkFormula();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // 导出CSV
+    function exportCSV() {
+      let csv = '变量名,数值,单位\n';
+      variables.forEach(v => {
+        csv += `${v.name},${v.value},${v.unit}\n`;
+      });
+      csv += `\n公式,${document.getElementById('formula-input').value}\n`;
+      csv += `预期单位,${document.getElementById('expected-unit').value}\n`;
+
+      downloadFile('dimension-check.csv', csv, 'text/csv');
+    }
+
+    // 导出Markdown
+    function exportMarkdown() {
+      let md = '# 公式糊弄谁 - 检查结果\n\n';
+      md += '## 变量列表\n\n';
+      md += '| 变量名 | 数值 | 单位 |\n';
+      md += '|--------|------|------|\n';
+      variables.forEach(v => {
+        md += `| ${v.name} | ${v.value} | ${v.unit} |\n`;
+      });
+      md += `\n## 公式\n\n${document.getElementById('formula-input').value}\n\n`;
+      md += `## 预期单位\n\n${document.getElementById('expected-unit').value || '（未指定）'}\n`;
+
+      downloadFile('dimension-check.md', md, 'text/markdown');
+    }
+
+    // 导出JSON
+    function exportJSON() {
+      const data = {
+        variables: variables.map(v => ({ name: v.name, value: v.value, unit: v.unit })),
+        formula: document.getElementById('formula-input').value,
+        expectedUnit: document.getElementById('expected-unit').value,
+        exportTime: new Date().toISOString()
+      };
+      downloadFile('dimension-check.json', JSON.stringify(data, null, 2), 'application/json');
+    }
+
+    // 导出PNG（简化版本，实际应该用canvas）
+    function exportPNG() {
+      alert('PNG导出功能需要canvas支持，当前版本请使用截图工具');
+    }
+
+    // 下载文件
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // 页面加载时初始化
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
